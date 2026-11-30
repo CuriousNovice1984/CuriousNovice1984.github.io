@@ -37,34 +37,41 @@
   <div id="result"></div>
   <script>
     (function () {
-      function escapeHtml(s) {
-        return String(s).replace(/[&<>"']/g, function (c) {
-          return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;' })[c];
-        });
-      }
-
       var params = new URLSearchParams(window.location.search);
       var error = params.get('error');
       var errorDesc = params.get('error_description');
       var code = params.get('code');
       var el = document.getElementById('result');
 
+      function addText(tag, text, className) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        node.textContent = text;
+        el.appendChild(node);
+        return node;
+      }
+
       if (error) {
-        var msg = 'Error: ' + escapeHtml(error);
-        if (errorDesc) msg += ' \u2014 ' + escapeHtml(errorDesc);
-        el.innerHTML = '<p class="error">' + msg + '</p>';
+        var msg = 'Error: ' + error;
+        if (errorDesc) msg += ' \u2014 ' + errorDesc;
+        addText('p', msg, 'error');
         return;
       }
 
       if (!code) {
-        el.innerHTML = '<p>No authorization code was found in this URL.</p>';
+        addText('p', 'No authorization code was found in this URL.');
         return;
       }
 
-      el.innerHTML = '<p id="code"></p><button type="button" id="copy">Copy</button><p class="note">Paste this code back into Grok Bot</p>';
-      document.getElementById('code').textContent = code;
-      document.getElementById('copy').addEventListener('click', function () {
-        var btn = document.getElementById('copy');
+      var codeEl = addText('p', code);
+      codeEl.id = 'code';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'copy';
+      btn.textContent = 'Copy';
+      el.appendChild(btn);
+      addText('p', 'Paste this code back into Grok Bot', 'note');
+      btn.addEventListener('click', function () {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(code).then(function () {
             btn.textContent = 'Copied';
@@ -73,7 +80,7 @@
           });
         } else {
           var range = document.createRange();
-          range.selectNodeContents(document.getElementById('code'));
+          range.selectNodeContents(codeEl);
           var sel = window.getSelection();
           sel.removeAllRanges();
           sel.addRange(range);
